@@ -2,7 +2,7 @@
 
 **Removes the crazy Latina and replaces her with Chad.**
 
-A small `mods\\` add-on for larp that swaps a character model: one main character uses another main character's model.
+A small `mods\` add-on for larp that swaps a character model: one main character uses another main character's model.
 It changes an entry in memory only. No game files are included or modified.
 
 ## Install
