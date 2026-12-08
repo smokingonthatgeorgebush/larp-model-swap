@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* Character model swap add-on for larp (title build 1.0.2.1, Xbox Series).
- * Points two character model entries at a third character's model.
+ * Model A uses another main character's model; model B uses a background character's model.
  * Memory only: no game file is read from disk or modified.
  * Entry-redirect idea from earlier console patches by ZiZc3 and menxbuka. */
 #include <windows.h>
@@ -11,6 +11,7 @@
 #define SOURCE_A 0x6B13B6B43F959856ULL
 #define TARGET 0xFBF1DAE41545B75DULL
 #define SOURCE_B 0x95460BFDB3907738ULL
+#define STAND_IN 0xE4E40736E366D491ULL   /* an ordinary background character model */
 
 /* hash -> model id lookup, used to recognise the title and its build */
 static const uint8_t SIG[] = {0x44,0x8b,0x15,0xb4,0x64,0x61,0x07,0x4d,0x85,0xd2,0x74,0x3f};
@@ -104,8 +105,14 @@ static DWORD WINAPI run(void *unused) {
              * patch does) may be what makes the game dress it in her look. */
             if (wr(ea, &tid, 4)) note("swap: model A -> target model (%08x -> %08x)", cur, tid);
         }
-        if (eb && rd(eb, &cur, 4) && cur != tid && wr(eb, &tid, 4))
-            note("swap: model B -> target model (%08x -> %08x)", cur, tid);
+        /* Model B gets a background character's model, relabelled as B so that mission
+         * checks of the model still match. (Pointing B at the target left a mission stuck.) */
+        uint64_t se = entry(base, STAND_IN), sinfo, sname, label = SOURCE_B;
+        uint32_t sid;
+        if (eb && se && rd(se, &sid, 4) && rd(eb, &cur, 4) && cur != sid &&
+            (sinfo = model_info(base, sid)) && rd(sinfo + 0x60, &sname, 8) && (sname == STAND_IN || sname == SOURCE_B) &&
+            wr(sinfo + 0x60, &label, 8) && wr(eb, &sid, 4))
+            note("swap: model B -> stand-in, labelled B (%08x -> %08x)", cur, sid);
         if (!told_b && !eb && GetTickCount() - began > 180000) {
             told_b = 1; note("swap: no model B model entry yet (model A entry %s)", ea ? "found" : "missing");
         }
